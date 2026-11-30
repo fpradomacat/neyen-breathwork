@@ -31,8 +31,8 @@ npm run format:check
 
 - **No dev server script.** Serve the repo root over **http** (`npx serve .`, `python -m http.server`). The source `index.html` loads `/assets/js/main.js` with an absolute path, so the server root must be the repo root. On `file://` nothing loads.
 - **Production output:** serve `./dist`. The service worker only exists there; after a rebuild, unregister it (DevTools → Application) or you will see the cached version.
-- **`SITE_URL` env var** (default `https://neyenbreath.netlify.app`, may include a sub-path) is the base of every absolute URL the build writes: canonical, `hreflang`, `og:*`, JSON-LD, `sitemap.xml`, `robots.txt`, the reminder `.ics` links. Nothing in the source hardcodes a host.
-- **Deploy:** GitHub Actions (`.github/workflows/pages.yml`) runs the tests, builds and publishes `dist/` on push to `master`. **A push to `master` is a production deploy.**
+- **`SITE_URL` env var** (default `https://neyen.pradomacat.com`, may include a sub-path) is the base of every absolute URL the build writes: canonical, `hreflang`, `og:*`, JSON-LD, `sitemap.xml`, `robots.txt`, the reminder `.ics` links. Nothing in the source hardcodes a host.
+- **Deploy:** Cloudflare builds and publishes the site at **https://neyen.pradomacat.com** on push to `master` (build command `npm ci && npm test && npm run build`, output `dist`, `SITE_URL=https://neyen.pradomacat.com`). **A push to `master` is a production deploy.** GitHub Actions (`.github/workflows/ci.yml`) only checks: tests, formatting and the build, on every push and pull request. It is the only host: the old copies on GitHub Pages and Netlify are being retired.
 - **Paths must stay relative at runtime** (`assets/...`, `sw.js`, `./reminder/...`), never `/assets/...`: the site may be served under `/<repo>/`. The one exception is `<script type="module" src="/assets/js/main.js">` in the source `index.html`, which `build.js` expects verbatim and rewrites.
 
 ## Layout
@@ -118,11 +118,8 @@ lang="es">`, the `<!-- SEO-HEAD -->` comment and the empty
   and `reminder/` one level too deep (`test/seo.test.mjs` checks it).
   Only built sites have them: the home copy links them only when
   `built` is set.
-- **`sitemap.xml` and `robots.txt`** are generated from `SITE_URL`. Note
-  that a GitHub Pages _project_ site serves `robots.txt` from
-  `user.github.io/robots.txt`, not from `/<repo>/`, so that file only
-  takes effect on a custom domain; submit the sitemap URL in Search
-  Console either way.
+- **`sitemap.xml` and `robots.txt`** are generated from `SITE_URL`;
+  submit the sitemap URL in Search Console.
 
 ### SEO backlog
 
@@ -140,11 +137,8 @@ descriptive titles. What is left, roughly in order of what it is worth:
    FAQ entries). More copy per technique — origin, variations, common
    mistakes, a "who it is not for" — is what would let them rank on
    their own.
-4. **Custom domain**, when he's ready: a `CNAME` is enough (the workflow
-   passes `SITE_URL` from `actions/configure-pages`), then 301 the
-   Netlify site at it or take it down — the two hosts serving the same
-   content is the one duplicate-content risk left. (pradomacat.com is the
-   personal site; Neyen could live on a subdomain of it.)
+4. **One host**: neyen.pradomacat.com. Take down (or redirect) the old
+   copies on GitHub Pages and Netlify, which served the same content.
 
 ## Key conventions & gotchas
 

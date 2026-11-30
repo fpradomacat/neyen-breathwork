@@ -2,7 +2,7 @@
 
 A guided breathing timer that runs in the browser and can be installed on your phone as an app (PWA).
 
-**Live:** https://neyenbreath.netlify.app
+**Live:** https://neyen.pradomacat.com
 
 ## What it does
 

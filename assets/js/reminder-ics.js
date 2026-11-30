@@ -11,11 +11,10 @@
 
 import { i18n } from './i18n.js';
 
-const DEFAULT_SITE = 'https://neyenbreath.netlify.app/';
+const DEFAULT_SITE = 'https://neyen.pradomacat.com/';
 
-// In the browser, use wherever the app is actually served from (works for
-// Netlify, GitHub Pages under /<repo>/, a custom domain…). In Node (build,
-// tests) there is no document, so the default applies.
+// In the browser, use wherever the app is actually served from. In Node
+// (build, tests) there is no document, so the default applies.
 export const SITE =
   typeof document !== 'undefined' && document.baseURI.startsWith('https:')
     ? new URL('./', document.baseURI).href
@@ -87,7 +86,9 @@ export function buildIcs({ time, lang, startDate, siteUrl = SITE }) {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    // Same id for the same slot: importing it again updates, not duplicates
+    // Same id for the same slot: importing it again updates, not duplicates.
+    // The old host stays in it on purpose: changing it would duplicate the
+    // reminder for whoever imported it before the move.
     `UID:neyen-daily-${lang}-${slot}@neyenbreath.netlify.app`,
     `DTSTAMP:${_utc(new Date(startDate))}`,
     `DTSTART:${_stamp(start)}`,

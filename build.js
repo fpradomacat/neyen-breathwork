@@ -7,11 +7,11 @@ const crypto = require('crypto');
 
 // ── Config ────────────────────────────────────────────────────
 // Public URL of the deployed site, including any sub-path
-// (e.g. https://user.github.io/repo). Only used for absolute URLs
+// (e.g. https://neyen.pradomacat.com). Only used for absolute URLs
 // (og:image, canonical, reminder .ics). Every other path in the output is
 // relative, so the site works at the root of a domain or under /<repo>/.
 const SITE_URL = (
-  process.env.SITE_URL || 'https://neyenbreath.netlify.app'
+  process.env.SITE_URL || 'https://neyen.pradomacat.com'
 ).replace(/\/+$/, '');
 
 const SRC_JS_DIR = './assets/js';
@@ -114,7 +114,6 @@ async function build() {
   // deferred by default, and main.js expects the DOM to be parsed).
   let common = fs.readFileSync('./index.html', 'utf8');
   common = common.replaceAll('https://TU-DOMINIO.com', SITE_URL);
-  common = common.replaceAll('https://neyenbreath.netlify.app', SITE_URL);
   const moduleTag = '<script type="module" src="/assets/js/main.js"></script>';
   if (!common.includes(moduleTag))
     throw new Error(`index.html: expected ${moduleTag} (build.js rewrites it)`);
@@ -149,10 +148,8 @@ async function build() {
 
   // ── Crawler files ─────────────────────────────────────────────
   fs.writeFileSync(`${DIST}/sitemap.xml`, sitemap(seo));
-  // Note: a GitHub Pages *project* site serves robots.txt from the user
-  // root (user.github.io/robots.txt), not from /<repo>/, so this file only
-  // takes effect once the site runs on its own domain. Submit the sitemap
-  // URL in Search Console meanwhile.
+  // robots.txt only counts at the root of a domain (it does at
+  // neyen.pradomacat.com).
   fs.writeFileSync(
     `${DIST}/robots.txt`,
     `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,

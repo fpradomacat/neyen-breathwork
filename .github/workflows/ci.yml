@@ -1,0 +1,25 @@
+# Checks only: Cloudflare builds and publishes the site on push to master
+# (neyen.pradomacat.com). This catches a broken test or build on any branch
+# and pull request.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run format:check
+      - run: npm run build
