@@ -1,23 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Neyen · the app's look in a square: the landing's aura (sky top-left,
+       peach bottom-right, on cream) and the breathing circle holding its
+       light. Content stays inside the maskable safe zone (r ≤ 205). -->
   <defs>
-    <radialGradient id="bg" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#06030f"/>
-      <stop offset="100%" stop-color="#06030f"/>
+    <radialGradient id="sky" cx="18%" cy="14%" r="75%">
+      <stop offset="0%" stop-color="#9fcbe0"/>
+      <stop offset="60%" stop-color="#cfe4ee" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#faf6f0" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glow" cx="38%" cy="32%" r="60%">
-      <stop offset="0%"   stop-color="rgba(210,180,255,0.9)"/>
-      <stop offset="40%"  stop-color="rgba(150,90,255,0.6)"/>
-      <stop offset="75%"  stop-color="rgba(90,40,200,0.4)"/>
-      <stop offset="100%" stop-color="transparent"/>
+    <radialGradient id="peach" cx="88%" cy="92%" r="65%">
+      <stop offset="0%" stop-color="#f1d3ba"/>
+      <stop offset="100%" stop-color="#faf6f0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="light" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6fa9c6"/>
+      <stop offset="45%" stop-color="#8fc0d8" stop-opacity="0.85"/>
+      <stop offset="80%" stop-color="#b6d7e6" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.15"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="62%" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <!-- Background -->
-  <rect width="512" height="512" fill="#06030f" rx="112"/>
-  <!-- Outer glow ring -->
-  <circle cx="256" cy="256" r="160"
-    fill="none"
-    stroke="rgba(176,132,245,0.18)"
-    stroke-width="1.5"/>
-  <!-- Circle -->
-  <circle cx="256" cy="256" r="148" fill="url(#glow)"/>
+  <rect width="512" height="512" rx="112" fill="#faf6f0"/>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <rect width="512" height="512" rx="112" fill="url(#peach)"/>
+  <circle cx="256" cy="256" r="196" fill="url(#halo)"/>
+  <circle cx="256" cy="256" r="150" fill="url(#light)"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#ffffff" stroke-width="7" stroke-opacity="0.9"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#3e7189" stroke-width="3" stroke-opacity="0.45"/>
 </svg>

@@ -219,7 +219,7 @@ async function build() {
 }
 
 // ── Per-language page ─────────────────────────────────────────
-const OG_IMAGE = `${SITE_URL}/assets/icons/og-image.jpg?v=5`;
+const OG_IMAGE = `${SITE_URL}/assets/icons/og-image.jpg?v=6`;
 
 /**
  * Fail the build on a page that came out wrong. The rewrites are pattern
