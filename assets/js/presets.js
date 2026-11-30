@@ -2,28 +2,23 @@
 //
 // Each preset defines:
 //   nameEs / nameEn      — displayed name in the UI
-//   goal                 — id from GOALS. The techniques modal asks "what
-//                          do you need?" and lists techniques by goal
-//   descEs / descEn      — description shown in the techniques modal
+//   goal                 — id from GOALS (the card's label: calm, focus…)
+//   descEs / descEn      — description on the card and in its info sheet
 //   timing               — [inhale, holdFull, exhale, holdEmpty] in seconds
 //                          (fractions allowed, e.g. 5.5)
-//   soundDir             — folder under /assets/sounds/ holding the layers:
-//                            <dir>-breathing.mp3  phase cues (always on)
-//                            <dir>-breaths.mp3    breathing sound
+//   soundDir             — folder under /assets/sounds/ holding:
+//                            <dir>-breathing.mp3  phase cues
 //                            <dir>-voice-es.mp3   voice guide, Spanish
 //                            <dir>-voice-en.mp3   voice guide, English
-//                          each exactly one cycle long (see loop.js)
+//                          each exactly one cycle long, starting at the
+//                          inhale. Also the id stored in the history.
 //   helperCycles         — how many cycles the voice guides by default
 //   autoLimitCycles      — (optional) auto-stops the session after N cycles
 //   warnEs / warnEn      — (optional) safety note: shown on the card, and in
-//                          a "before you start" notice the first time the
-//                          technique is chosen
+//                          the "before you start" dialog the first time
 
-// Goals, in the order the techniques modal lists them. The label is the
+// Goals, in the order the technique cards are listed. The label is the
 // i18n key; each goal must have at least one preset (checked in tests).
-// On a wide screen the modal is a 2-column grid, so this order also makes
-// its rows: the two short cards (no safety note) first, the two with a
-// note second — rows of even height, and less to scroll.
 export const GOALS = [
   { id: 'calm', emoji: '😌', label: 'goalCalm' },
   { id: 'focus', emoji: '🎯', label: 'goalFocus' },

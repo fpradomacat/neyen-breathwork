@@ -2,74 +2,41 @@
 
 A guided breathing timer that runs in the browser and can be installed on your phone as an app (PWA).
 
-**Live:** https://neyenbreath.netlify.app
+**Live:** https://neyen.pradomacat.com
 
 ## What it does
 
-Pick a breathing technique and tap the circle. After a short 3-2-1 countdown, the circle grows as you inhale and shrinks as you exhale, and a voice guides you through the first few cycles. After that the voice drops out and you keep breathing to the rhythm.
+Pick a technique and tap the circle. It asks how you feel (one tap, or skip), counts 3-2-1, and then the circle breathes with you: it grows and brightens as you inhale and gathers back as you exhale, over a living version of the sky-to-peach aura of [pradomacat.com](https://pradomacat.com). A voice guides the first few cycles.
 
 | Technique         | Pattern (in · hold · out · hold)           | Good for |
 | ----------------- | ------------------------------------------ | -------- |
-| Box Breathing     | 4 · 4 · 4 · 4                              | Balance  |
 | Cardiac Coherence | 5 · 0 · 5 · 0                              | Calm     |
+| Box Breathing     | 4 · 4 · 4 · 4                              | Focus    |
 | 4-7-8 Relaxing    | 4 · 7 · 8 · 0                              | Sleep    |
 | Fire Breath       | 1 · 0 · 1 · 0 (auto-stops after 30 cycles) | Energy   |
 
-Fire Breath and 4-7-8 show a safety note on their card, and a short notice the first time you pick them.
+- **Spanish and English**, each its own URL (`/` and `/en`), plus one page per technique and language (`/respiracion-4-7-8`, `/4-7-8-breathing`…).
+- **Session length:** ∞ / 3 / 5 / 10 minutes.
+- **Sound:** voice guide, phase cues, a breathing sound that follows the circle, and ambient music — each on or off, with a volume. Lock-screen controls pause it all.
+- **Safety notes** for 4-7-8 and Fire Breath: on their card, and before the first session.
+- **After each session:** your streak, and "how do you feel now?" next to how you started. From the second session, a one-tap daily reminder for your calendar. Everything stays on your device; there are no accounts.
+- **About each technique:** the **i** on its card, and the full reading below the app (what Neyen is, how and when to practise each one, FAQ).
+- Keeps the screen awake during a session, vibrates on each phase, works offline once loaded.
+- **Keyboard:** **Space** starts or stops, **Esc** closes.
 
-Other features:
-
-- **Spanish and English** (UI, voice guidance and the page content), each published as its own URL (`/` and `/en.html`); switch with the button in the top-right corner.
-- **Session length:** tap the ⏱ pill next to "Techniques" to pick ∞ / 3 / 5 / 10 / 15 minutes.
-- **Sound controls** that work even during a session:
-
-  - 🎵 ambient music
-  - 🗣️ voice guide
-  - 🌬️ breathing sound
-  - ⏱️ a tick every second
-
-  🎚️ opens a panel with a volume slider for each one, plus the interface sounds. The sounds that mark each phase always play.
-
-- **After each session:** a short summary, and a "how do you feel?" question.
-- **Your practice:** a 🔥 day streak, plus a history of your sessions (tap the streak). Everything stays on your device; there are no accounts.
-- Lock-screen controls on phones (technique name + stop button).
-- Keeps the screen awake during a session, with haptic feedback on phase changes.
-- **Keyboard:** **Space** starts or stops a session, **Esc** closes dialogs, and everything is reachable with **Tab**.
-- An onboarding tutorial on your first visit (**?** in the top-right corner shows it again).
-- Works fully offline once loaded, sounds included.
-- **Below the app:** what each technique is, how and when to practise it, and a FAQ — real text in the page, in both languages.
-
-Your preferences (language, sounds, session length) are remembered between visits.
+The previous version (dark theme, breathing tests, history screen) is tagged [`v2.1`](../../tree/v2.1).
 
 ## How it works
 
-The app is plain HTML, CSS, and vanilla JavaScript, with no framework.
+Plain HTML, CSS and vanilla JavaScript, no framework.
 
-- **`index.html`** is the Spanish source page. The build writes one page per language from it (`index.html`, `en.html`), each with its own title, canonical, `hreflang`, link preview and JSON-LD.
-- **`assets/js/`** holds the app logic as ES modules. `main.js` is the entry point:
-  - `presets.js`: the breathing techniques (timings, sound folder, safety notes)
-  - `session.js`: the session clock, countdown, breathing phases and counters
-  - `loop.js`: plays the technique audio as separate layers in sync
-  - `sound-controls.js`: the sound buttons, the volume panel, and saved preferences
-  - `audio.js`: UI sounds and ambient music
-  - `history.js` / `practice.js`: session history, streak, summary and history screens
-  - `media-session.js`: lock-screen controls
-  - `ui.js`, `i18n.js`, `interactions.js`, `storage.js`: the DOM, translations, input handling, saved preferences
-  - `seo-content.js`: the content under the app (intro, techniques, FAQ, author) in both languages
-- **`tutorial.js`** is the onboarding overlay.
-- **`build.js`** bundles and minifies everything into `dist/`, writes each language page plus `sitemap.xml` and `robots.txt`, and generates a service worker for offline use. Set `SITE_URL` to the public URL of the site (a custom domain included) — every absolute URL is built from it.
+- **`index.html`** is the Spanish source page and **`style.css`** its only stylesheet.
+- **`assets/js/main.js`** is the app: the breath engine, the dialogs, the sound, and the WebGL aura the circle magnifies. Data lives in small DOM-free modules next to it: `presets.js` (techniques), `i18n.js` (strings), `history.js` (practice and streak), `reminder-ics.js` (calendar reminder), `seo-content.js` (the reading under the app).
+- **`build.js`** bundles and minifies everything into `dist/`, writes every language and technique page with its own title, canonical, `hreflang`, link preview and JSON-LD, plus `sitemap.xml` and `robots.txt`, and generates a service worker for offline use. Set `SITE_URL` to the public URL of the site.
 
-Each technique has its own folder in `assets/sounds/` with one file per sound layer. Each file is exactly one breathing cycle long:
+Each technique has a folder in `assets/sounds/` with its phase cues (`<technique>-breathing.mp3`) and its voice guide (`-voice-es.mp3`, `-voice-en.mp3`), each exactly one breathing cycle long. The breathing sound is generated in code.
 
-| File                                         | Contents                          | Can be turned off |
-| -------------------------------------------- | --------------------------------- | ----------------- |
-| `<technique>-breathing.mp3`                  | Phase cues (inhale, hold, exhale) | No                |
-| `<technique>-breaths.mp3`                    | The breathing sound               | Yes               |
-| `<technique>-voice-es.mp3` / `-voice-en.mp3` | Voice guide                       | Yes               |
-
-The second ticks are generated in code.
-
-Timing is driven by the Web Audio clock. Every sound layer, the breathing circle, and the counters all follow the same timeline, so they stay in sync for the whole session. Turning a sound off just fades that layer's volume, so it can be switched at any moment without breaking the rhythm.
+Timing runs on the Web Audio clock: the sounds, the circle and the counters follow one timeline, so they never drift apart.
 
 ## Running locally
 
@@ -108,26 +75,23 @@ Browsers only allow the service worker and screen wake lock on `localhost` or HT
 ### Tests and formatting
 
 ```bash
-npm test               # unit tests (audio scheduler, history/streak, translations & presets)
+npm test               # unit tests (history/streak, translations, presets, pages, reminder)
 npm run format         # format the code with Prettier
 npm run format:check   # check formatting without changing files
 ```
 
 The unit tests cover the logic. For anything visual or audio-related, run the app and try it.
 
+A pre-commit hook runs `npm test` before each commit and cancels it if the
+tests fail. Activate it once per clone with `git config core.hooksPath .githooks`
+(skip it in an emergency with `git commit --no-verify`).
+
 ### Adding a technique
 
-1. Export one file per layer from Audacity into `assets/sounds/<name>/`:
-
-   - `<name>-breathing.mp3`
-   - `<name>-breaths.mp3`
-   - `<name>-voice-es.mp3`
-   - `<name>-voice-en.mp3`
-
-   Each file must be **exactly one cycle long** and start at the beginning of the inhale.
-
-2. Add an entry to `assets/js/presets.js` with `soundDir: '<name>'` and its timings. Timings can be fractional, for example 5.5 s.
-3. Run `npm test`. It checks that the preset is complete and that its 4 files exist.
+1. Export into `assets/sounds/<name>/`: `<name>-breathing.mp3` (phase cues), `<name>-voice-es.mp3` and `<name>-voice-en.mp3`. Each file must be **exactly one cycle long** and start at the beginning of the inhale.
+2. Add an entry to `assets/js/presets.js` with `soundDir: '<name>'` and its timings (fractions allowed, e.g. 5.5 s).
+3. Add its copy and page slugs to `assets/js/seo-content.js` (both languages).
+4. Run `npm test`: it checks that the preset is complete and its files exist.
 
 ## Support
 

@@ -1,6 +1,5 @@
 const { minify: minifyHTML } = require('html-minifier-terser');
 const CleanCSS = require('clean-css');
-const { minify: minifyJS } = require('terser');
 const esbuild = require('esbuild');
 const fs = require('fs');
 const path = require('path');
@@ -8,16 +7,16 @@ const crypto = require('crypto');
 
 // ── Config ────────────────────────────────────────────────────
 // Public URL of the deployed site, including any sub-path
-// (e.g. https://user.github.io/repo). Only used for absolute URLs
+// (e.g. https://neyen.pradomacat.com). Only used for absolute URLs
 // (og:image, canonical, reminder .ics). Every other path in the output is
 // relative, so the site works at the root of a domain or under /<repo>/.
 const SITE_URL = (
-  process.env.SITE_URL || 'https://neyenbreath.netlify.app'
+  process.env.SITE_URL || 'https://neyen.pradomacat.com'
 ).replace(/\/+$/, '');
 
 const SRC_JS_DIR = './assets/js';
-// Stylesheets in load order (see index.html)
-const CSS_FILES = ['tokens.css', 'tokens-dark.css', 'style.css'];
+// The app's one stylesheet
+const CSS_FILES = ['style.css'];
 const DIST = './dist';
 const DIST_JS = `${DIST}/assets/js`;
 
@@ -71,9 +70,6 @@ async function build() {
   ensureDir(DIST_JS);
 
   // ── CSS ──────────────────────────────────────────────────────
-  // The design system's tokens (tokens.css, then the night variant
-  // tokens-dark.css) load before style.css, which only uses their
-  // variables. Three files, in that order, as index.html links them.
   for (const file of CSS_FILES) {
     const css = fs.readFileSync(`./${file}`, 'utf8');
     const minCSS = new CleanCSS({ level: 2 }).minify(css).styles;
@@ -95,25 +91,6 @@ async function build() {
     outfile: `${DIST_JS}/main.js`,
   });
   console.log('✓ assets/js/ → dist/assets/js/main.js (bundled)');
-
-  // ── tutorial.js (IIFE — processed separately) ─────────────────
-  // tutorial.js is a non-module IIFE. It reads window.applyLang which
-  // is a global set by main.js, so toplevel mangling must stay off.
-  const tutorialSrc = fs.readFileSync('./tutorial.js', 'utf8');
-  const tutResult = await minifyJS(tutorialSrc, {
-    compress: {
-      drop_console: true,
-      passes: 3,
-    },
-    mangle: {
-      toplevel: false, // exposes window.applyLang via global — do not rename
-    },
-    format: {
-      comments: false,
-    },
-  });
-  fs.writeFileSync(`${DIST}/tutorial.js`, tutResult.code);
-  console.log('✓ tutorial.js');
 
   // ── HTML: one page per language ───────────────────────────────
   // index.html is the Spanish source. Every language in PAGES gets its own
@@ -137,17 +114,12 @@ async function build() {
   // deferred by default, and main.js expects the DOM to be parsed).
   let common = fs.readFileSync('./index.html', 'utf8');
   common = common.replaceAll('https://TU-DOMINIO.com', SITE_URL);
-  common = common.replaceAll('https://neyenbreath.netlify.app', SITE_URL);
   const moduleTag = '<script type="module" src="/assets/js/main.js"></script>';
   if (!common.includes(moduleTag))
     throw new Error(`index.html: expected ${moduleTag} (build.js rewrites it)`);
   common = common.replace(
     moduleTag,
     '<script defer src="assets/js/main.js"></script>',
-  );
-  common = common.replace(
-    '<script type="module" src="tutorial.js"></script>',
-    '<script defer src="tutorial.js"></script>',
   );
 
   // Registro del service worker (si el HTML fuente no lo tiene ya)
@@ -174,12 +146,22 @@ async function build() {
       console.log(`✓ ${file} (${lang}${technique ? `, ${technique}` : ''})`);
     }
 
+  // ── 404 page (self-contained, any path can show it) ───────────
+  fs.writeFileSync(
+    `${DIST}/404.html`,
+    await minifyHTML(fs.readFileSync('./404.html', 'utf8'), {
+      collapseWhitespace: true,
+      removeComments: true,
+      removeAttributeQuotes: false,
+      minifyCSS: true,
+    }),
+  );
+  console.log('✓ 404.html');
+
   // ── Crawler files ─────────────────────────────────────────────
   fs.writeFileSync(`${DIST}/sitemap.xml`, sitemap(seo));
-  // Note: a GitHub Pages *project* site serves robots.txt from the user
-  // root (user.github.io/robots.txt), not from /<repo>/, so this file only
-  // takes effect once the site runs on its own domain. Submit the sitemap
-  // URL in Search Console meanwhile.
+  // robots.txt only counts at the root of a domain (it does at
+  // neyen.pradomacat.com).
   fs.writeFileSync(
     `${DIST}/robots.txt`,
     `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,
@@ -246,7 +228,7 @@ async function build() {
 }
 
 // ── Per-language page ─────────────────────────────────────────
-const OG_IMAGE = `${SITE_URL}/assets/icons/og-image.jpg?v=5`;
+const OG_IMAGE = `${SITE_URL}/assets/icons/og-image.jpg?v=6`;
 
 /**
  * Fail the build on a page that came out wrong. The rewrites are pattern
@@ -275,7 +257,7 @@ function assertPage(html, file, lang, technique, seo) {
 
 /** Absolute URL of a page (technique null = home). */
 function pageUrl(seo, lang, technique = null) {
-  return `${SITE_URL}/${seo.pagePath(lang, technique)}`;
+  return `${SITE_URL}/${seo.pageSlug(lang, technique)}`;
 }
 
 /**
@@ -360,9 +342,15 @@ function translateStaticText(html, lang, i18n) {
     (match, tag, attrs, key) => {
       const value = t[key];
       if (typeof value !== 'string') return match;
-      return `<${tag}${attrs
-        .replace(/\saria-label="[^"]*"/, ` aria-label="${attr(value)}"`)
-        .replace(/\stitle="[^"]*"/, ` title="${attr(value)}"`)}>`;
+      // replace the label if the source has one, add it if not
+      const label = ` aria-label="${attr(value)}"`;
+      const withLabel = /\saria-label="/.test(attrs)
+        ? attrs.replace(/\saria-label="[^"]*"/, label)
+        : attrs + label;
+      return `<${tag}${withLabel.replace(
+        /\stitle="[^"]*"/,
+        ` title="${attr(value)}"`,
+      )}>`;
     },
   );
 
@@ -570,12 +558,11 @@ function generateServiceWorker() {
   // Every language page (index.html, en.html…) is part of the shell
   const pages = fs
     .readdirSync(DIST)
-    .filter((f) => f.endsWith('.html'))
+    .filter((f) => f.endsWith('.html') && f !== '404.html')
     .map((f) => `${DIST}/${f}`);
   const shellFiles = [
     ...pages,
     ...CSS_FILES.map((f) => `${DIST}/${f}`),
-    `${DIST}/tutorial.js`,
     `${DIST}/manifest.json`,
     ...listFilesRecursive(`${DIST}/assets`).filter(
       (f) => !f.startsWith(soundsDir),
@@ -632,15 +619,20 @@ self.addEventListener('fetch', (event) => {
   // (not precached, and they must not get the index.html fallback)
   if (request.url.startsWith(new URL('reminder/', self.registration.scope).href)) return;
 
-  // Page navigations: serve that very page when it is cached (en.html and
-  // any other language page), otherwise fall back to index.html — which is
-  // what the app root and "?source=pwa" resolve to.
+  // Page navigations: serve that very page when it is cached (/en is
+  // en.html, and so on); the app root ("/", "?source=pwa") is
+  // index.html. Any other URL goes to the network, so a wrong one gets the
+  // 404 page; offline, it falls back to index.html.
   if (request.mode === 'navigate') {
+    const index = () => caches.match(new URL('index.html', self.registration.scope));
+    const atRoot = new URL(request.url).pathname === new URL(self.registration.scope).pathname;
     event.respondWith(
       caches
         .match(request, { ignoreSearch: true })
-        .then((cached) => cached || caches.match(new URL('index.html', self.registration.scope)))
-        .then((cached) => cached || fetch(request))
+        // pages are linked without ".html" (/en is en.html)
+        .then((cached) => cached || caches.match(request.url.split(/[?#]/)[0] + '.html'))
+        .then((cached) => cached || (atRoot && index()))
+        .then((cached) => cached || fetch(request).catch(index))
     );
     return;
   }

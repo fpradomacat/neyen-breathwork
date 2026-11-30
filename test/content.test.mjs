@@ -6,7 +6,6 @@ import fs from 'node:fs';
 
 const { i18n } = await import('../assets/js/i18n.js');
 const { PRESETS, GOALS } = await import('../assets/js/presets.js');
-const { TESTS } = await import('../assets/js/breath-test-data.js');
 
 const SOUNDS = new URL('../assets/sounds/', import.meta.url);
 
@@ -55,9 +54,11 @@ test('every preset is complete and bilingual', () => {
   }
 });
 
-test('every preset has its 4 sound layers on disk', () => {
+// The breathing sound itself is generated in main.js (filtered noise
+// that follows the circle), so each technique only ships these three
+test('every preset has its 3 sound files on disk', () => {
   for (const { soundDir: d } of PRESETS)
-    for (const layer of ['breathing', 'breaths', 'voice-es', 'voice-en'])
+    for (const layer of ['breathing', 'voice-es', 'voice-en'])
       assert.ok(
         fs.existsSync(new URL(`${d}/${d}-${layer}.mp3`, SOUNDS)),
         `${d}-${layer}.mp3`,
@@ -82,14 +83,4 @@ test('every goal has a technique and an i18n label; every preset has a goal', ()
       GOALS.some((g) => g.id === p.goal),
       `${p.soundDir}: goal "${p.goal}"`,
     );
-});
-
-test('every breathing test is complete and bilingual', () => {
-  for (const t of TESTS) {
-    for (const f of ['name', 'desc', 'running', 'ref'])
-      assert.ok(t[f + 'Es'] && t[f + 'En'], `${t.id}: ${f}`);
-    assert.equal(t.stepsEs.length, t.stepsEn.length, `${t.id}: steps`);
-    assert.equal(t.bands.at(-1)[0], Infinity, `${t.id}: last band open`);
-    for (const b of t.bands) assert.ok(b[1] && b[2], `${t.id}: band labels`);
-  }
 });

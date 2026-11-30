@@ -1,7 +1,7 @@
 {
-  "name": "breathwork-timer",
-  "version": "1.0.0",
-  "description": "",
+  "name": "neyen-breathwork",
+  "version": "3.0.0",
+  "description": "Neyen: guided breathing (4-7-8, box, cardiac coherence, breath of fire). Static PWA, ES/EN.",
   "private": true,
   "scripts": {
     "build": "node build.js",
@@ -11,16 +11,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/fpradomacat/breathwork-timer.git"
+    "url": "git+https://github.com/fpradomacat/neyen-breathwork.git"
   },
-  "keywords": [],
-  "author": "",
+  "homepage": "https://neyen.pradomacat.com",
+  "bugs": {
+    "url": "https://github.com/fpradomacat/neyen-breathwork/issues"
+  },
+  "author": "Federico Prado (https://pradomacat.com)",
   "license": "ISC",
   "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/fpradomacat/breathwork-timer/issues"
-  },
-  "homepage": "https://github.com/fpradomacat/breathwork-timer#readme",
   "devDependencies": {
     "clean-css-cli": "^5.6.3",
     "esbuild": "^0.28.0",
