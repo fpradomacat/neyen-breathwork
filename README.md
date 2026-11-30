@@ -15,7 +15,7 @@ Pick a technique and tap the circle. It asks how you feel (one tap, or skip), co
 | 4-7-8 Relaxing    | 4 · 7 · 8 · 0                              | Sleep    |
 | Fire Breath       | 1 · 0 · 1 · 0 (auto-stops after 30 cycles) | Energy   |
 
-- **Spanish and English**, each its own URL (`/` and `/en.html`), plus one page per technique and language (`/respiracion-4-7-8.html`, `/4-7-8-breathing.html`…).
+- **Spanish and English**, each its own URL (`/` and `/en`), plus one page per technique and language (`/respiracion-4-7-8`, `/4-7-8-breathing`…).
 - **Session length:** ∞ / 3 / 5 / 10 minutes.
 - **Sound:** voice guide, phase cues, a breathing sound that follows the circle, and ambient music — each on or off, with a volume. Lock-screen controls pause it all.
 - **Safety notes** for 4-7-8 and Fire Breath: on their card, and before the first session.

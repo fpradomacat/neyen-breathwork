@@ -146,6 +146,18 @@ async function build() {
       console.log(`✓ ${file} (${lang}${technique ? `, ${technique}` : ''})`);
     }
 
+  // ── 404 page (self-contained, any path can show it) ───────────
+  fs.writeFileSync(
+    `${DIST}/404.html`,
+    await minifyHTML(fs.readFileSync('./404.html', 'utf8'), {
+      collapseWhitespace: true,
+      removeComments: true,
+      removeAttributeQuotes: false,
+      minifyCSS: true,
+    }),
+  );
+  console.log('✓ 404.html');
+
   // ── Crawler files ─────────────────────────────────────────────
   fs.writeFileSync(`${DIST}/sitemap.xml`, sitemap(seo));
   // robots.txt only counts at the root of a domain (it does at
@@ -245,7 +257,7 @@ function assertPage(html, file, lang, technique, seo) {
 
 /** Absolute URL of a page (technique null = home). */
 function pageUrl(seo, lang, technique = null) {
-  return `${SITE_URL}/${seo.pagePath(lang, technique)}`;
+  return `${SITE_URL}/${seo.pageSlug(lang, technique)}`;
 }
 
 /**
@@ -546,7 +558,7 @@ function generateServiceWorker() {
   // Every language page (index.html, en.html…) is part of the shell
   const pages = fs
     .readdirSync(DIST)
-    .filter((f) => f.endsWith('.html'))
+    .filter((f) => f.endsWith('.html') && f !== '404.html')
     .map((f) => `${DIST}/${f}`);
   const shellFiles = [
     ...pages,
@@ -607,15 +619,20 @@ self.addEventListener('fetch', (event) => {
   // (not precached, and they must not get the index.html fallback)
   if (request.url.startsWith(new URL('reminder/', self.registration.scope).href)) return;
 
-  // Page navigations: serve that very page when it is cached (en.html and
-  // any other language page), otherwise fall back to index.html — which is
-  // what the app root and "?source=pwa" resolve to.
+  // Page navigations: serve that very page when it is cached (/en is
+  // en.html, and so on); the app root ("/", "?source=pwa") is
+  // index.html. Any other URL goes to the network, so a wrong one gets the
+  // 404 page; offline, it falls back to index.html.
   if (request.mode === 'navigate') {
+    const index = () => caches.match(new URL('index.html', self.registration.scope));
+    const atRoot = new URL(request.url).pathname === new URL(self.registration.scope).pathname;
     event.respondWith(
       caches
         .match(request, { ignoreSearch: true })
-        .then((cached) => cached || caches.match(new URL('index.html', self.registration.scope)))
-        .then((cached) => cached || fetch(request))
+        // pages are linked without ".html" (/en is en.html)
+        .then((cached) => cached || caches.match(request.url.split(/[?#]/)[0] + '.html'))
+        .then((cached) => cached || (atRoot && index()))
+        .then((cached) => cached || fetch(request).catch(index))
     );
     return;
   }

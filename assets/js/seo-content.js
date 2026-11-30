@@ -361,9 +361,16 @@ export function pagePath(lang, technique = null) {
   return technique ? SEO[lang].techniques[technique].slug : PAGES[lang].path;
 }
 
-/** Root-relative URL of a page, e.g. pageHref('en') → 'en.html' */
+/** The page's URL path, without ".html": Cloudflare serves en.html at
+ *  /en and redirects /en.html there, so links and canonicals use this.
+ *  '' is the home page. */
+export function pageSlug(lang, technique = null) {
+  return pagePath(lang, technique).replace(/\.html$/, '');
+}
+
+/** Root-relative URL of a page, e.g. pageHref('en') → 'en' */
 export function pageHref(lang, technique = null) {
-  return pagePath(lang, technique) || './';
+  return pageSlug(lang, technique) || './';
 }
 
 /** `<title>` and meta description of a page. */

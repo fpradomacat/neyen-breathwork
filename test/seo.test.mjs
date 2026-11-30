@@ -131,7 +131,7 @@ test('the FAQ is the same size in every language and has plain-text answers', ()
 function assertLinks(html, where) {
   for (const tag of html.match(/<a [^>]*>/g) || []) {
     assert.ok(
-      /href="https?:\/\/|href="\.?\/|href="[a-z0-9-]+\.html"|href="#[a-z-]+"|href="mailto:[^"@]+@[^"]+"/.test(
+      /href="https?:\/\/|href="\.?\/|href="[a-z0-9-]+"|href="#[a-z-]+"|href="mailto:[^"@]+@[^"]+"/.test(
         tag,
       ),
       `${where}: ${tag}`,
@@ -160,7 +160,10 @@ test('renderSeo produces balanced sections and links the other pages', () => {
     );
     // Links to other pages only exist on a built site
     assert.ok(!html.includes('seo-altlang'), `${lang}: unexpected lang link`);
-    assert.ok(!html.includes('.html"'), `${lang}: unexpected page link`);
+    assert.ok(
+      !html.includes(`href="${pageHref(other)}"`),
+      `${lang}: unexpected page link`,
+    );
     const built = renderSeo(lang, { built: true });
     assert.ok(
       built.includes(`href="${pageHref(other)}"`),
