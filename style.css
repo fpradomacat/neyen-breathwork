@@ -386,6 +386,7 @@ body:not(.in-session) .count {
   justify-items: center;
 }
 .cards {
+  position: relative; /* the cards' offsetLeft is measured from here */
   display: flex;
   gap: 12px;
   width: min(100%, 860px);
@@ -396,6 +397,38 @@ body:not(.in-session) .count {
 }
 .cards::-webkit-scrollbar {
   display: none;
+}
+/* One dot per technique; the one in view stretches into a dash */
+.card-dots {
+  display: flex;
+  margin-top: -12px;
+}
+.card-dots[hidden] {
+  display: none;
+}
+.card-dots button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.card-dots button::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(34, 48, 58, 0.25);
+  transition:
+    width 0.45s var(--ease-out),
+    background 0.3s;
+}
+.card-dots button.on::after {
+  width: 16px;
+  background: var(--accent);
 }
 .card {
   --rx: 0deg;

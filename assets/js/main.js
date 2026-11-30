@@ -179,10 +179,79 @@ function renderCards() {
     cardsEl.appendChild(wrap);
   });
   // the chosen technique in view in the scrolling row
-  const on = cardsEl.querySelector('[aria-pressed="true"]');
-  if (on)
-    cardsEl.scrollLeft =
-      on.parentElement.offsetLeft - (cardsEl.clientWidth - on.offsetWidth) / 2;
+  scrollToCard(TECHNIQUES.indexOf(tech), 'instant');
+  renderDots();
+}
+
+/* The row scrolls sideways, which is easy to miss: dots under it say how
+   many there are, it slides to the next card once on the first visits,
+   and a mouse wheel over it moves it card by card. */
+const dotsEl = $('#card-dots');
+const cardLeft = (i) => {
+  const w = cardsEl.children[i];
+  return w ? w.offsetLeft - (cardsEl.clientWidth - w.offsetWidth) / 2 : 0;
+};
+function scrollToCard(i, behavior = 'smooth') {
+  if (i >= 0) cardsEl.scrollTo({ left: cardLeft(i), behavior });
+}
+const rowScrolls = () => cardsEl.scrollWidth > cardsEl.clientWidth + 2;
+function cardInView() {
+  const at = cardsEl.scrollLeft;
+  let best = 0;
+  for (let i = 1; i < cardsEl.children.length; i++)
+    if (Math.abs(cardLeft(i) - at) < Math.abs(cardLeft(best) - at)) best = i;
+  return best;
+}
+function renderDots() {
+  dotsEl.innerHTML = '';
+  TECHNIQUES.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.tabIndex = -1;
+    d.addEventListener('click', () => scrollToCard(i));
+    dotsEl.appendChild(d);
+  });
+  syncDots();
+}
+function syncDots() {
+  dotsEl.hidden = !rowScrolls(); // a wide screen shows them all
+  const on = cardInView();
+  [...dotsEl.children].forEach((d, i) => d.classList.toggle('on', i === on));
+}
+cardsEl.addEventListener('scroll', syncDots, { passive: true });
+addEventListener('resize', syncDots);
+
+// Wheel: only while the pointer is over the row, one card per notch; at
+// either end the page scrolls as usual
+let wheelBusy = false;
+cardsEl.addEventListener(
+  'wheel',
+  (e) => {
+    if (!rowScrolls() || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    const next = cardInView() + Math.sign(e.deltaY);
+    if (next < 0 || next >= TECHNIQUES.length) return;
+    e.preventDefault();
+    if (wheelBusy) return;
+    wheelBusy = true;
+    setTimeout(() => (wheelBusy = false), 380);
+    scrollToCard(next);
+  },
+  { passive: false },
+);
+
+// Hint: on the first three visits, once the cards have risen in, the row
+// slides to its neighbour and back. A touch on it cancels the way back.
+function hintCards() {
+  const seen = store.get('cardsHint', 0);
+  if (reduced || seen >= 3 || !rowScrolls() || S.running) return;
+  store.set('cardsHint', seen + 1);
+  const from = cardInView();
+  const to = from < TECHNIQUES.length - 1 ? from + 1 : from - 1;
+  let touched = false;
+  cardsEl.addEventListener('pointerdown', () => (touched = true), {
+    once: true,
+  });
+  scrollToCard(to);
+  setTimeout(() => !touched && !S.running && scrollToCard(from), 1100);
 }
 
 const durEl = $('#durations');
@@ -1127,3 +1196,4 @@ syncEq();
 resize();
 requestAnimationFrame(moveThumb);
 requestAnimationFrame(frame);
+setTimeout(hintCards, 2000);
