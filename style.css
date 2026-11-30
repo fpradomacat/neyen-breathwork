@@ -986,6 +986,12 @@ body:not(.in-session) .count {
   border-top: 1px solid rgba(34, 48, 58, 0.08);
   font-size: 0.86rem;
 }
+.sum-links p {
+  margin: 0;
+}
+.sum-links p a {
+  white-space: nowrap;
+}
 .sum-links a {
   color: var(--accent);
   text-decoration: none;

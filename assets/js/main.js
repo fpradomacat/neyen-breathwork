@@ -10,7 +10,7 @@ import {
   getStats,
   MIN_RECORDED_SECS,
 } from './history.js';
-import { googleCalendarUrl } from './reminder-ics.js';
+import { googleCalendarUrl, buildIcs, icsPath, SITE } from './reminder-ics.js';
 import { SEO, AUTHOR, renderPage, pageMeta } from './seo-content.js';
 
 const $ = (s) => document.querySelector(s);
@@ -595,12 +595,42 @@ const wakeLock = {
 };
 
 /* ── Overlays (summary, safety note) ───────────────────────────── */
+// While a dialog is open, everything else on the page is inert, so Tab
+// and screen readers stay inside it; closing gives focus back to
+// whatever opened it.
+let overlayOpener = null;
+function setInert(open) {
+  for (const node of document.body.children)
+    node.inert = Boolean(open) && node !== open && node.tagName !== 'SCRIPT';
+}
 function openOverlay(sel, focusSel) {
-  $(sel).classList.add('open');
+  const el = $(sel);
+  if (!document.querySelector('.overlay.open'))
+    overlayOpener = document.activeElement;
+  el.classList.add('open');
+  setInert(el);
   setTimeout(() => $(focusSel)?.focus(), 50);
 }
 function closeOverlay(sel) {
   $(sel).classList.remove('open');
+  const still = document.querySelector('.overlay.open');
+  setInert(still);
+  if (still) return;
+  if (overlayOpener?.isConnected && overlayOpener !== document.body)
+    overlayOpener.focus({ preventScroll: true });
+  overlayOpener = null;
+}
+
+// The .ics for "Apple / Outlook": the built site serves one per half hour
+// (a real https URL is what makes iOS offer "Add to Calendar"); in
+// development there are none, so it is made on the spot.
+let icsBlobUrl = null;
+function icsLink(time) {
+  if (built) return `href="${icsPath(lang, time).slice(1)}"`;
+  if (icsBlobUrl) URL.revokeObjectURL(icsBlobUrl);
+  const ics = buildIcs({ time, lang, startDate: new Date(), siteUrl: SITE });
+  icsBlobUrl = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  return `href="${icsBlobUrl}" download="neyen-${time.replace(':', '')}.ics"`;
 }
 function openSummary(secs, entry) {
   $('#sum-text').textContent =
@@ -625,7 +655,7 @@ function openSummary(secs, entry) {
   if (entry && stats.sessions >= 2) {
     const time = store.get('reminder', null)?.time || '08:00';
     links.push(
-      `<a href="${googleCalendarUrl({ time, lang })}" target="_blank" rel="noopener">${T().reminder}</a>`,
+      `<p>${T().reminder} <a href="${googleCalendarUrl({ time, lang })}" target="_blank" rel="noopener">Google Calendar</a> · <a ${icsLink(time)}>${T().reminderIcs}</a></p>`,
     );
   }
   links.push(

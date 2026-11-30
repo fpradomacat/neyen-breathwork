@@ -64,7 +64,8 @@ export const i18n = {
     checkSkip: 'Saltar',
     checkOff: 'No preguntar antes de empezar',
     streak: (n) => (n > 1 ? `${n} días seguidos` : 'Primer día de tu racha'),
-    reminder: 'Agregá un recordatorio diario →',
+    reminder: 'Recordatorio diario:',
+    reminderIcs: 'Apple / Outlook',
     coach: '¿Querés ir más profundo? Sesiones 1:1 →',
   },
   en: {
@@ -123,7 +124,8 @@ export const i18n = {
     checkSkip: 'Skip',
     checkOff: 'Don’t ask before starting',
     streak: (n) => (n > 1 ? `${n} days in a row` : 'Day one of your streak'),
-    reminder: 'Add a daily reminder →',
+    reminder: 'Daily reminder:',
+    reminderIcs: 'Apple / Outlook',
     coach: 'Want to go deeper? 1:1 sessions →',
   },
 };
