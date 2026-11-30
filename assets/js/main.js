@@ -713,7 +713,12 @@ const sound = {
   session: null,
   music: null,
   ensure() {
-    if (this.ctx) return this.ctx.resume?.();
+    if (this.ctx) {
+      // a gesture that didn't count (a scroll's touchend) left both waiting
+      if (this.prefs.music && this.music.paused)
+        this.music.play().catch(() => {});
+      return this.ctx.resume?.();
+    }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const ctx = (this.ctx = new AC());
@@ -727,6 +732,13 @@ const sound = {
       g.connect(this.master);
       this.ch[k] = g;
     }
+    // the music rises out of silence (≈ 5 s) instead of starting at once
+    this.ch.music.gain.setValueAtTime(0, ctx.currentTime);
+    this.ch.music.gain.setTargetAtTime(
+      this.level('music'),
+      ctx.currentTime + 0.3,
+      1.6,
+    );
     // generated breath: looped noise → band-pass → air gain
     const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const data = buf.getChannelData(0);
@@ -743,7 +755,7 @@ const sound = {
     n.connect(this.airFilter).connect(this.air).connect(this.ch.breath);
     n.start();
     // ambient music through the music channel
-    this.music = new Audio('../assets/sounds/background-music.mp3');
+    this.music = new Audio('assets/sounds/background-music.mp3');
     this.music.loop = true;
     ctx.createMediaElementSource(this.music).connect(this.ch.music);
     if (this.prefs.music) this.music.play().catch(() => {});
@@ -796,8 +808,8 @@ const sound = {
   url(kind) {
     const d = tech.soundDir;
     return kind === 'voice'
-      ? `../assets/sounds/${d}/${d}-voice-${lang}.mp3`
-      : `../assets/sounds/${d}/${d}-breathing.mp3`;
+      ? `assets/sounds/${d}/${d}-voice-${lang}.mp3`
+      : `assets/sounds/${d}/${d}-breathing.mp3`;
   },
   async load(url) {
     if (!this.ctx) return null;
@@ -900,6 +912,23 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && sound.air)
     sound.air.gain.setTargetAtTime(0, sound.ctx.currentTime, 0.3);
 });
+
+// Browsers only allow sound after the person does something on the page.
+// Wait for that first tap or key anywhere (a card, a link, the circle),
+// not just the circle, so the music is already there when they start.
+// Capture phase: buttons that stop propagation still count.
+const FIRST_GESTURE = ['click', 'touchend', 'keydown'];
+function onFirstGesture() {
+  sound.ensure();
+  // keep listening until the browser really lets it play
+  if (sound.ctx?.state === 'running')
+    FIRST_GESTURE.forEach((t) =>
+      document.removeEventListener(t, onFirstGesture, true),
+    );
+}
+FIRST_GESTURE.forEach((t) =>
+  document.addEventListener(t, onFirstGesture, true),
+);
 
 /* Sound panel */
 const panel = $('#sound-panel');
