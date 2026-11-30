@@ -87,9 +87,9 @@ export function buildIcs({ time, lang, startDate, siteUrl = SITE }) {
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     // Same id for the same slot: importing it again updates, not duplicates.
-    // The old host stays in it on purpose: changing it would duplicate the
-    // reminder for whoever imported it before the move.
-    `UID:neyen-daily-${lang}-${slot}@neyenbreath.netlify.app`,
+    // A fixed domain, not SITE, so every build gives the same id. Changing
+    // it later would duplicate the reminder for whoever already has it.
+    `UID:neyen-daily-${lang}-${slot}@neyen.pradomacat.com`,
     `DTSTAMP:${_utc(new Date(startDate))}`,
     `DTSTART:${_stamp(start)}`,
     'DURATION:PT10M',

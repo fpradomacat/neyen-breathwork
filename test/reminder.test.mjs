@@ -30,7 +30,7 @@ test('buildIcs: daily event at the chosen local time, with an alert', () => {
   assert.ok(lines.includes('DTSTART:20261116T073000'), 'floating local time');
   assert.ok(lines.includes('RRULE:FREQ=DAILY'));
   assert.ok(lines.includes('TRIGGER:PT0M'));
-  assert.ok(lines.includes('UID:neyen-daily-es-0730@neyenbreath.netlify.app'));
+  assert.ok(lines.includes('UID:neyen-daily-es-0730@neyen.pradomacat.com'));
   assert.match(ics, /^DTSTAMP:\d{8}T\d{6}Z$/m, 'DTSTAMP in UTC');
   assert.match(ics, /SUMMARY:Respirar con Neyen/);
   assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
