@@ -4,8 +4,8 @@
   "description": "Guided breathing techniques to calm, focus, or energize you.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#06030f",
-  "theme_color": "#06030f",
+  "background_color": "#faf6f0",
+  "theme_color": "#faf6f0",
   "orientation": "portrait",
   "icons": [
     {

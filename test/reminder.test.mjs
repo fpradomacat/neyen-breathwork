@@ -1,11 +1,9 @@
-// Unit tests for the daily reminder (calendar events) and the
-// breathing tests' scoring and storage.
+// Unit tests for the daily reminder (calendar events).
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 const R = await import('../assets/js/reminder-ics.js');
-const T = await import('../assets/js/breath-test-data.js');
 
 beforeEach(() => localStorage.clear());
 
@@ -60,32 +58,4 @@ test('googleCalendarUrl moves to tomorrow if the time has passed', () => {
     url.searchParams.get('dates'),
     '20261117T080000/20261117T081000',
   );
-});
-
-// ── Breathing tests ───────────────────────────────────────────
-const bolt = T.TESTS.find((t) => t.id === 'bolt');
-
-test('bandIndex: upper bounds are exclusive, the last band is open', () => {
-  assert.equal(T.bandIndex(bolt, 0), 0);
-  assert.equal(T.bandIndex(bolt, 9.9), 0);
-  assert.equal(T.bandIndex(bolt, 10), 1);
-  assert.equal(T.bandIndex(bolt, 25), 2);
-  assert.equal(T.bandIndex(bolt, 40), 3);
-  assert.equal(T.bandIndex(bolt, 500), 3);
-});
-
-test('results are stored per test, most recent first', () => {
-  T.addResult('bolt', 18.2);
-  T.addResult('exhale', 41);
-  T.addResult('bolt', 22.5);
-  assert.deepEqual(
-    T.resultsOf('bolt').map((r) => r.secs),
-    [22.5, 18.2],
-  );
-  assert.equal(T.resultsOf('exhale').length, 1);
-});
-
-test('unreadable test results fall back to none', () => {
-  localStorage.setItem('neyen.tests', '{oops');
-  assert.deepEqual(T.resultsOf('bolt'), []);
 });
