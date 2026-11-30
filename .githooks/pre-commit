@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs the tests before each commit; if they fail, the commit is cancelled.
+# Activate (once per clone):  git config core.hooksPath .githooks
+# Skip it in an emergency:    git commit --no-verify
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+if [ ! -d node_modules ]; then
+  echo "pre-commit: dependencies missing. Run: npm ci"
+  exit 1
+fi
+
+echo "pre-commit: running the tests..."
+if ! npm test --silent; then
+  echo "pre-commit: tests failed, commit cancelled."
+  exit 1
+fi

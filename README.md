@@ -82,6 +82,10 @@ npm run format:check   # check formatting without changing files
 
 The unit tests cover the logic. For anything visual or audio-related, run the app and try it.
 
+A pre-commit hook runs `npm test` before each commit and cancels it if the
+tests fail. Activate it once per clone with `git config core.hooksPath .githooks`
+(skip it in an emergency with `git commit --no-verify`).
+
 ### Adding a technique
 
 1. Export into `assets/sounds/<name>/`: `<name>-breathing.mp3` (phase cues), `<name>-voice-es.mp3` and `<name>-voice-en.mp3`. Each file must be **exactly one cycle long** and start at the beginning of the inhale.

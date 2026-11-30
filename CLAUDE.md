@@ -174,6 +174,8 @@ descriptive titles. What is left, roughly in order of what it is worth:
 
 There are no browser tests. Check UI changes by running the app (and the built `dist/`).
 
+**Run the tests before every commit and don't commit if they fail**: a push to `master` publishes without waiting for CI. `.githooks/pre-commit` enforces it once activated (`git config core.hooksPath .githooks`, once per clone); `git commit --no-verify` skips it, only in an emergency.
+
 ## Build pipeline (`build.js`)
 
 It empties `dist/`, then:
