@@ -57,7 +57,7 @@ export const i18n = {
     info: (n) => `Sobre ${n}`,
     infoGo: 'Empezar con esta',
     moodQ: '¿Cómo te sentís ahora?',
-    moodEnds: ['Peor', 'Mucho mejor'],
+    moodEnds: ['Mal', 'Bien'],
     moodThanks: 'Gracias. Queda guardado en tu práctica.',
     moodDelta: (a, b) =>
       `Empezaste en ${a} y terminás en ${b}. Queda guardado en tu práctica.`,
@@ -117,7 +117,7 @@ export const i18n = {
     info: (n) => `About ${n}`,
     infoGo: 'Start with this one',
     moodQ: 'How do you feel now?',
-    moodEnds: ['Worse', 'Much better'],
+    moodEnds: ['Bad', 'Good'],
     moodThanks: 'Thanks. It is saved in your practice.',
     moodDelta: (a, b) =>
       `You started at ${a} and end at ${b}. It is saved in your practice.`,
