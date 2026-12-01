@@ -2,13 +2,11 @@
    Neyen · "Lente"
    The app's only stylesheet: no framework, no design-token files.
    Layers, back to front:
-     1. #aurora  WebGL: a living version of the landing's hero aura.
-        The breathing circle is a lens inside it: at rest invisible,
-        on the inhale it magnifies, saturates and splits the light
-        at its rim (a prism) — the background itself condenses.
-     2. #motes   Canvas: dust in the light, drawn in on the inhale,
-        released on the exhale.
-     3. The DOM: ring, progress comet, type, glass UI.
+     1. .backdrop  a still gradient: the landing's aura (sky → cream →
+        peach). Nothing in the background moves, to spare the battery.
+     2. The DOM: the circle (a glow and a ring that scale with the
+        breath, transforms set per frame), progress comet, type,
+        glass UI.
    ───────────────────────────────────────────────────────────── */
 :root {
   --cream: #faf6f0;
@@ -54,20 +52,10 @@ button {
   outline-offset: 3px;
 }
 
-/* ── Background layers ───────────────────────────────────────── */
-#aurora,
-#motes {
+/* ── Background: a still version of the landing aura ─────────── */
+.backdrop {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-#motes {
-  pointer-events: none;
-}
-/* No WebGL: a static version of the landing aura */
-.no-gl #aurora {
   background: radial-gradient(
       ellipse 60% 50% at 15% 10%,
       var(--sky),
@@ -183,22 +171,13 @@ header {
   transition: height 0.3s;
 }
 .sound-on .eq i {
-  animation: eq 1.1s ease-in-out infinite;
+  height: 8px;
 }
 .sound-on .eq i:nth-child(2) {
-  animation-delay: -0.4s;
+  height: 12px;
 }
 .sound-on .eq i:nth-child(3) {
-  animation-delay: -0.8s;
-}
-@keyframes eq {
-  0%,
-  100% {
-    height: 3px;
-  }
-  50% {
-    height: 12px;
-  }
+  height: 6px;
 }
 
 /* ── Stage: the circle ───────────────────────────────────────── */
@@ -236,48 +215,82 @@ header {
   outline: 1px solid rgba(62, 113, 137, 0.45);
   outline-offset: 14px;
 }
+/* light gathering in the circle on the inhale */
+.glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0) 71%
+  );
+  transform: scale(0.86);
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
 .ring {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
-  transform: scale(var(--s, 0.86));
+  transform: scale(0.86);
   will-change: transform;
 }
+/* strokes in viewBox units (≈ 1.35 px each at the usual size); no
+   non-scaling-stroke: under a changing transform Chrome stops
+   repainting such strokes, freezing the trail and the ring's draw-in */
 .ring circle {
-  vector-effect: non-scaling-stroke;
   fill: none;
 }
 .ring .base {
   stroke: rgba(62, 113, 137, 0.42);
-  stroke-width: 1;
+  stroke-width: 0.75;
   stroke-dasharray: 1 1;
   animation: draw 2.4s var(--ease-out) 0.35s both;
 }
 .ring .trail {
   stroke: #fff;
-  stroke-width: 1.6;
+  stroke-width: 1.2;
   stroke-linecap: round;
   stroke-dasharray: 0 1;
   opacity: 0;
   transition: opacity 0.8s;
-  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
 }
 .ring .tick {
   fill: rgba(62, 113, 137, 0.55);
   opacity: 0;
   transition: opacity 0.8s;
 }
-.ring .comet {
-  fill: #fff;
+/* an arm the size of the circle, turned by frame(); the dot rides its
+   top edge, and its glow is painted once */
+.comet {
+  position: absolute;
+  inset: 0;
+  transform: scale(0.86);
   opacity: 0;
   transition: opacity 0.8s;
-  filter: drop-shadow(0 0 6px #fff)
-    drop-shadow(0 0 14px rgba(169, 208, 226, 0.9));
+  will-change: transform;
+  pointer-events: none;
+}
+.comet i {
+  position: absolute;
+  left: 50%;
+  top: 0.5%;
+  width: 2.6%;
+  height: 2.6%;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 6px #fff,
+    0 0 14px rgba(169, 208, 226, 0.9);
 }
 .in-session .ring .trail,
-.in-session .ring .comet,
+.in-session .comet,
 .in-session .ring .tick {
   opacity: 1;
 }
@@ -514,16 +527,8 @@ body:not(.in-session) .count {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.card svg circle {
-  fill: var(--accent);
-  opacity: 0.35;
-}
 .card[aria-pressed='true'] svg path {
   stroke: rgba(62, 113, 137, 0.75);
-}
-.card[aria-pressed='true'] svg circle {
-  opacity: 1;
-  filter: drop-shadow(0 0 4px rgba(62, 113, 137, 0.6));
 }
 @keyframes rise {
   from {
@@ -657,12 +662,14 @@ body:not(.in-session) .count {
 }
 .summary .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   justify-content: center;
 }
 .btn {
   height: 44px;
   padding: 0 22px;
+  white-space: nowrap;
   border-radius: 999px;
   border: 1px solid var(--accent);
   background: var(--accent);
@@ -720,9 +727,6 @@ body:not(.in-session) .count {
   *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
-  }
-  #motes {
-    display: none;
   }
 }
 

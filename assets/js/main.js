@@ -101,7 +101,7 @@ function setCount(n) {
   countEl.innerHTML = t ? `<span>${t}</span>` : '';
 }
 
-/* ── Dock: technique cards with a live rhythm diagram ──────────── */
+/* ── Dock: technique cards with a rhythm diagram ─────────────── */
 function rhythmPath([a, b, c, d]) {
   const total = a + b + c + d;
   const W = 120,
@@ -137,15 +137,12 @@ function renderCards() {
     b.style.animationDelay = `${0.25 + i * 0.09}s`;
     b.dataset.id = tq.soundDir;
     b.setAttribute('aria-pressed', String(tq === tech));
-    const total = tq.timing.reduce((s, v) => s + v, 0);
-    const pid = `rp-${tq.soundDir}`;
     const warn = L(tq, 'warn');
     b.innerHTML = `
       <span class="goal">${goalName(tq.goal)}</span>
       <span class="name">${L(tq, 'name')}</span>
       <svg viewBox="0 0 120 38" aria-hidden="true">
-        <path id="${pid}" d="${rhythmPath(tq.timing)}"/>
-        <circle r="3"><animateMotion dur="${Math.max(total, 2.4)}s" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion></circle>
+        <path d="${rhythmPath(tq.timing)}"/>
       </svg>
       <span class="timing">${tq.timing.join(' · ')}</span>
       ${warn ? `<span class="warn">⚠ ${firstSentence(warn)}</span>` : ''}`;
@@ -310,7 +307,6 @@ function chooseTechnique(tq) {
   renderEyebrow(true);
   drawTicks();
   sound.preload();
-  pulse();
 }
 
 function drawTicks() {
@@ -391,10 +387,10 @@ const S = {
 };
 const COUNTDOWN = 3;
 const orb = $('#orb');
-const ring = orb.querySelector('.ring');
-const ringBase = ring.querySelector('.base');
 const trail = $('#trail');
 const comet = $('#comet');
+const glow = orb.querySelector('.glow');
+const ring = orb.querySelector('.ring');
 const now = () =>
   sound.ctx ? sound.ctx.currentTime : performance.now() / 1000;
 
@@ -485,7 +481,7 @@ function start() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   document.body.classList.add('in-session');
   orb.setAttribute('aria-label', T().stop);
-  pulse();
+  wake();
   sound.startSession(S.t0);
   wakeLock.on();
 }
@@ -499,7 +495,7 @@ function stop(fromLimit = false, silent = false) {
   setPhase(T().tap, true);
   sound.stopSession();
   wakeLock.off();
-  pulse();
+  wake();
   // recorded in the app's own history: same streak, same list
   const entry =
     S.elapsed >= MIN_RECORDED_SECS
@@ -566,16 +562,21 @@ function tick() {
     acc += dur;
   }
   setProgress(inCycle / total);
-  $('#s-time').textContent = fmt(since);
-  $('#s-cycle').textContent = S.cycles + 1;
+  setText($('#s-time'), fmt(since));
+  setText($('#s-cycle'), String(S.cycles + 1));
   if (duration && since >= duration * 60) stop(true);
   if (tech.autoLimitCycles && S.cycles >= tech.autoLimitCycles) stop(true);
 }
+// The comet turns with a transform (set in frame()); only the trail
+// needs repainting, and only when it has grown
 function setProgress(p) {
-  trail.style.strokeDasharray = `${p} 1`;
-  const a = p * Math.PI * 2 - Math.PI / 2;
-  comet.setAttribute('cx', (100 + 99 * Math.cos(a)).toFixed(2));
-  comet.setAttribute('cy', (100 + 99 * Math.sin(a)).toFixed(2));
+  S.progress = p;
+  const dash = `${p.toFixed(4)} 1`;
+  if (trail.style.strokeDasharray !== dash) trail.style.strokeDasharray = dash;
+}
+// writing the same text again would still cost a layout
+function setText(el, v) {
+  if (el.textContent !== v) el.textContent = v;
 }
 const fmt = (s) =>
   `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -721,6 +722,7 @@ $('#close').addEventListener('click', () => {
    - music: the app's ambient track, in the background
    The two tracks are exactly one cycle long and are scheduled on the
    AudioContext clock, cycle by cycle, a few seconds ahead. */
+const MUSIC_URL = 'assets/sounds/background-music.mp3';
 const CH_DEFAULT = { voice: true, cues: true, breath: true, music: true };
 const CH_LEVEL = { voice: 0.55, cues: 0.5, breath: 1, music: 0.35 };
 // On/off per channel. The previous app saved { on, vol } per channel
@@ -784,10 +786,24 @@ const sound = {
     this.air.gain.value = 0;
     n.connect(this.airFilter).connect(this.air).connect(this.ch.breath);
     n.start();
-    // ambient music through the music channel
-    this.music = new Audio('assets/sounds/background-music.mp3');
+    // Ambient music: the decoded track looped by Web Audio, sample-exact.
+    // An <audio loop> is not gapless on iOS Safari: at the end of each
+    // pass (the track is 11 s) it seeks back and re-buffers, a ~1 s hole.
+    this.load(MUSIC_URL).then((b) => {
+      if (!b) return;
+      const m = ctx.createBufferSource();
+      m.buffer = b;
+      m.loop = true;
+      m.connect(this.ch.music);
+      m.start();
+    });
+    // The <audio> element still plays the same file, silent (its output
+    // goes nowhere): it is what iOS ties the lock-screen controls and the
+    // "playback" audio session to (sound even with the silent switch on).
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    this.music = new Audio(MUSIC_URL);
     this.music.loop = true;
-    ctx.createMediaElementSource(this.music).connect(this.ch.music);
+    ctx.createMediaElementSource(this.music);
     if (this.prefs.music) this.music.play().catch(() => {});
     // Lock screen / notification controls act on the music element.
     // The app never pauses it itself (muting only lowers its gain),
@@ -1006,245 +1022,48 @@ function syncEq() {
   );
 }
 
-/* ── WebGL aurora + lens ───────────────────────────────────────── */
-const canvas = $('#aurora');
-const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
-let prog, U;
-const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
-const FRAG = `
-  precision highp float;
-  uniform vec2 uRes; uniform float uTime, uBreath, uIntro, uPulse;
-  uniform vec3 uOrb; uniform vec2 uMouse;
-  const vec3 CREAM = vec3(.980,.965,.941);
-  const vec3 SKY = vec3(.663,.816,.886);
-  const vec3 SKY_DEEP = vec3(.45,.69,.80);
-  const vec3 PEACH = vec3(.945,.835,.745);
-  const vec3 MINT = vec3(.79,.90,.86);
-  float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
-  float noise(vec2 p){
-    vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
-    return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y);
+/* ── Frame: only the circle moves ─────────────────────────────
+   The background is a still CSS gradient. Between sessions nothing
+   moves, so the loop sleeps; it runs during a session and while the
+   circle settles after one. Per frame it only writes transforms and an
+   opacity (the ring's and the glow's scale, the comet's turn), which
+   the compositor applies without repainting. */
+let last = 0,
+  raf = 0;
+function wake() {
+  if (!raf) {
+    last = performance.now() - FRAME_MS;
+    raf = requestAnimationFrame(frame);
   }
-  float fbm(vec2 p){
-    float v = 0., a = .5; mat2 m = mat2(1.6,1.2,-1.2,1.6);
-    for(int i=0;i<4;i++){ v += a*noise(p); p = m*p; a *= .5; }
-    return v;
-  }
-  // The landing's aura, alive: domain-warped noise mapped onto
-  // sky (top-left) → cream → peach (bottom-right), a breath of mint
-  vec3 field(vec2 frag){
-    vec2 uv = frag/uRes;
-    vec2 p = (frag - .5*uRes)/uRes.y + uMouse*.035;
-    float t = uTime;
-    vec2 q = vec2(fbm(p*1.2 + vec2(0., t*.030)), fbm(p*1.2 + vec2(5.2,1.3) - t*.025));
-    vec2 r = vec2(fbm(p*1.4 + 1.8*q + vec2(1.7,9.2) + t*.020), fbm(p*1.4 + 1.8*q + vec2(8.3,2.8) - t*.020));
-    float f = fbm(p*.9 + 1.4*r);
-    float tz = clamp(.56 + (uv.x - uv.y)*.62 + (f - .5)*1.0, 0., 1.);
-    vec3 col = CREAM;
-    col = mix(col, SKY, (1. - smoothstep(.06, .46, tz))*(.7 + .3*q.x));
-    col = mix(col, PEACH, smoothstep(.62, 1., tz)*.85);
-    col = mix(col, MINT, smoothstep(.55, .85, r.y)*.22*(1. - abs(tz - .5)*2.));
-    col = mix(col, SKY_DEEP, smoothstep(.62, .9, f)*(1. - smoothstep(0., .5, tz))*.45);
-    return col;
-  }
-  vec3 sat(vec3 c, float s){ return mix(vec3(dot(c, vec3(.299,.587,.114))), c, s); }
-  void main(){
-    vec2 frag = gl_FragCoord.xy;
-    vec2 c = uOrb.xy; float R = uOrb.z;
-    vec2 dv = frag - c; float d = length(dv)/R;
-    float inside = 1. - smoothstep(.985, 1., d);
-    vec3 col;
-    if (d < 1.02 && uBreath > .002) {
-      // the lens: magnify the light inside, split it at the rim
-      float k = mix(1., .78 + .2*d*d, uBreath);
-      float ca = .03*uBreath*d*d*d;
-      vec3 a = field(c + dv*(k + ca));
-      vec3 b = field(c + dv*k);
-      vec3 e = field(c + dv*(k - ca));
-      vec3 lens = sat(vec3(a.r, b.g, e.b), 1. + .45*uBreath);
-      lens = mix(lens, lens*vec3(.96,1.,1.03), .5*uBreath);
-      vec3 bg = d > .97 ? field(frag) : lens;
-      col = mix(bg, lens, inside);
-    } else {
-      col = field(frag);
-    }
-    col += vec3(1.)*.09*uBreath*smoothstep(.86, 1., d)*inside;
-    float halo = exp(-max(d - 1., 0.)*5.)*(1. - inside);
-    col = mix(col, vec3(1., .985, .96), .18*uBreath*halo);
-    if (uPulse >= 0.) {
-      float w = exp(-pow((d - (1. + uPulse*2.4))*2.2, 2.))*(1. - clamp(uPulse/1.8, 0., 1.));
-      col = mix(col, vec3(1.), w*.32);
-    }
-    col = mix(CREAM, col, uIntro);
-    col += (hash(frag + fract(uTime)*100.) - .5)*.014;
-    gl_FragColor = vec4(col, 1.);
-  }`;
-function compile(type, src) {
-  const s = gl.createShader(type);
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-    throw new Error(gl.getShaderInfoLog(s));
-  return s;
 }
-try {
-  if (!gl) throw new Error('no webgl');
-  prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
-    throw new Error(gl.getProgramInfoLog(prog));
-  gl.useProgram(prog);
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([-1, -1, 3, -1, -1, 3]),
-    gl.STATIC_DRAW,
-  );
-  const loc = gl.getAttribLocation(prog, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  U = {};
-  ['uRes', 'uTime', 'uBreath', 'uIntro', 'uPulse', 'uOrb', 'uMouse'].forEach(
-    (n) => (U[n] = gl.getUniformLocation(prog, n)),
-  );
-} catch (err) {
-  console.warn('Aurora fallback:', err.message);
-  document.documentElement.classList.add('no-gl');
-  prog = null;
-}
-
-/* ── Motes: dust in the light ──────────────────────────────────── */
-const mc = $('#motes');
-const mx = mc.getContext('2d');
-const MOTES = Array.from({ length: 90 }, () => ({
-  a: Math.random() * Math.PI * 2,
-  w: (Math.random() * 0.06 + 0.015) * (Math.random() < 0.5 ? -1 : 1),
-  s: Math.random(),
-  z: Math.random() * 1.6 + 0.6,
-  ph: Math.random() * Math.PI * 2,
-  tint: Math.random(),
-}));
-
-/* ── Budget: the aura drifts slowly, so it needs neither full
-   resolution nor every frame. The ring, the motes and the text
-   still move at the screen's own rate. */
-const AURA_SCALE = 0.5;
-const AURA_FPS = 30;
-let auraLast = -Infinity;
-
-/* ── Sizing ────────────────────────────────────────────────────── */
-let W = 0,
-  H = 0,
-  renderScale = 1,
-  dpr = 1;
-function resize() {
-  W = innerWidth;
-  H = innerHeight;
-  dpr = Math.min(devicePixelRatio || 1, 2);
-  // The aura is soft: half a pixel per CSS pixel looks the same and is
-  // about 4× less work than full res on a phone
-  renderScale = AURA_SCALE;
-  canvas.width = Math.round(W * renderScale);
-  canvas.height = Math.round(H * renderScale);
-  mc.width = Math.round(W * dpr);
-  mc.height = Math.round(H * dpr);
-  if (prog) gl.viewport(0, 0, canvas.width, canvas.height);
-  moveThumb();
-}
-addEventListener('resize', resize);
-
-const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
-addEventListener('pointermove', (e) => {
-  mouse.tx = (e.clientX / W - 0.5) * 2;
-  mouse.ty = (0.5 - e.clientY / H) * 2;
-});
-
-let pulseAt = -1;
-function pulse() {
-  pulseAt = performance.now();
-}
-
-/* ── Frame ─────────────────────────────────────────────────────── */
-const tStart = performance.now();
-let last = tStart,
-  time = 0;
+// A breath is slow: 30 fps looks as smooth and is half the work
+const FRAME_MS = 1000 / 30;
 function frame(t) {
-  const dt = Math.min((t - last) / 1000, 0.05);
+  raf = 0;
+  // −2 ms of slack, so a 60 Hz screen draws every other frame
+  if (t - last < FRAME_MS - 2) {
+    raf = requestAnimationFrame(frame);
+    return;
+  }
+  const dt = Math.min((t - last) / 1000, 0.1);
   last = t;
-  time += dt * (reduced ? 0.15 : 1);
   tick(); // smooth while drawing; the timer covers the locked screen
 
   const prev = S.shown;
   S.shown += (S.breath - S.shown) * (1 - Math.exp(-dt * (S.running ? 14 : 3)));
   S.velocity = (S.shown - prev) / Math.max(dt, 1e-3);
-  const idle = S.running ? 0 : Math.sin(t / 1600) * 0.012;
-  const target = S.running ? 0.72 + 0.4 * S.shown : 0.86 + idle;
+  const target = S.running ? 0.72 + 0.4 * S.shown : 0.86;
   S.scale += (target - S.scale) * (1 - Math.exp(-dt * (S.running ? 14 : 4)));
-  ring.style.setProperty('--s', S.scale.toFixed(4));
-  const b = S.shown;
-  const lerp = (x, y) => Math.round(x + (y - x) * b);
-  ringBase.style.stroke = `rgba(${lerp(62, 255)},${lerp(113, 255)},${lerp(137, 255)},${(0.42 + 0.45 * b).toFixed(3)})`;
+  const sc = `scale(${S.scale.toFixed(4)})`;
+  ring.style.transform = sc;
+  glow.style.transform = sc;
+  glow.style.opacity = (0.85 * S.shown).toFixed(3);
+  comet.style.transform = `${sc} rotate(${(S.progress || 0).toFixed(4)}turn)`;
+  sound.frame(S.shown, S.velocity);
 
-  mouse.x += (mouse.tx - mouse.x) * 0.04;
-  mouse.y += (mouse.ty - mouse.y) * 0.04;
-
-  const r = orb.getBoundingClientRect();
-  const cx = r.left + r.width / 2,
-    cy = r.top + r.height / 2;
-  const R = (r.width / 2) * S.scale;
-
-  // −2 ms of slack, so a 60 Hz screen draws every other frame
-  if (prog && t - auraLast >= 1000 / AURA_FPS - 2) {
-    auraLast = t;
-    const intro = Math.min((t - tStart) / 1800, 1);
-    gl.uniform2f(U.uRes, canvas.width, canvas.height);
-    gl.uniform1f(U.uTime, time);
-    gl.uniform1f(U.uBreath, b);
-    gl.uniform1f(U.uIntro, 1 - Math.pow(1 - intro, 3));
-    gl.uniform1f(U.uPulse, pulseAt < 0 ? -1 : (t - pulseAt) / 1000);
-    gl.uniform3f(
-      U.uOrb,
-      cx * renderScale,
-      (H - cy) * renderScale,
-      R * renderScale,
-    );
-    gl.uniform2f(U.uMouse, mouse.x, mouse.y);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  }
-
-  if (!reduced) {
-    mx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    mx.clearRect(0, 0, W, H);
-    const vis = S.running ? 1 : 0.35;
-    for (const m of MOTES) {
-      m.a += m.w * dt * (1 + b * 0.8);
-      const spread = 1.12 + m.s * 1.6 * (1 - 0.72 * b);
-      const wob = Math.sin(t / 1000 + m.ph) * 6;
-      const d = R * spread + wob;
-      const x = cx + Math.cos(m.a) * d,
-        y = cy + Math.sin(m.a) * d;
-      const al =
-        (0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t / 900 + m.ph))) *
-        vis *
-        (1 - m.s * 0.5);
-      const tint =
-        m.tint < 0.5
-          ? '255,255,255'
-          : m.tint < 0.8
-            ? '200,228,240'
-            : '250,222,200';
-      mx.beginPath();
-      mx.fillStyle = `rgba(${tint},${al.toFixed(3)})`;
-      mx.arc(x, y, m.z, 0, Math.PI * 2);
-      mx.fill();
-    }
-  }
-
-  sound.frame(b, S.velocity);
-  requestAnimationFrame(frame);
+  const settled =
+    Math.abs(target - S.scale) < 5e-4 && Math.abs(S.breath - S.shown) < 1e-3;
+  if (S.running || !settled) raf = requestAnimationFrame(frame);
 }
 
 /* ── Boot ──────────────────────────────────────────────────────── */
@@ -1252,7 +1071,7 @@ splitInto($('#wordmark'), 'Neyen', 90, 300);
 applyLang();
 drawTicks();
 syncEq();
-resize();
+addEventListener('resize', moveThumb);
 requestAnimationFrame(moveThumb);
-requestAnimationFrame(frame);
+wake();
 setTimeout(hintCards, 2000);
